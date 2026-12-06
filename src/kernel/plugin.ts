@@ -123,6 +123,7 @@ class Fiber<S, D extends keyof S> implements Context<S, D>, Handle, Link {
   syncing = false;
   readonly inject: readonly D[];
   private effects: Dispose[] = [];
+  private provided: { name: keyof S; id: number }[] = [];
   private view: View<S> = {};
   private target: string | undefined;
   private generation: number | undefined;
@@ -171,15 +172,8 @@ class Fiber<S, D extends keyof S> implements Context<S, D>, Handle, Link {
         `Plugin "${this.name}" cannot provide "${String(name)}": "${consumer}" injects it and this plugin runs inside it or loads because of it`,
       );
 
-    return this.effect(async () => {
-      const id = this.registry.bind(name, service);
-
-      await this.registry.notify(name);
-
-      return async () => {
-        if (this.registry.unbind(name, id)) await this.registry.notify(name);
-      };
-    });
+    this.provided.push({ name, id: this.registry.bind(name, service) });
+    await this.registry.notify(name);
   }
 
   async plugin<P extends keyof S>(plugin: Plugin<S, P>): Promise<Handle> {
@@ -268,8 +262,14 @@ class Fiber<S, D extends keyof S> implements Context<S, D>, Handle, Link {
 
   private async unload(): Promise<void> {
     const effects = this.effects.splice(0).toReversed();
+    const provided = this.provided.splice(0).toReversed();
 
     this.generation = undefined;
+
+    for (const { name, id } of provided)
+      await this.run(async () => {
+        if (this.registry.unbind(name, id)) await this.registry.notify(name);
+      });
 
     for (const dispose of effects) await this.run(dispose);
 

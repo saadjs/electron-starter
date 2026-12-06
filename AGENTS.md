@@ -22,7 +22,7 @@ Keep the renderer sandboxed and context-isolated, with Node integration off. Lea
 Use `definePlugin({ name, inject, apply })` from `src/main/kernel.ts`. Declare dependencies in `inject` and access them with `ctx.use()`.
 
 - Wrap external changes in `await ctx.effect(() => undo)`. Effects unwind in reverse order on unload, startup failure, or quit. Core or window startup failures are fatal; feature failures are isolated.
-- Publish services with `await ctx.provide(name, service)` and augment `Services` in `@/main/kernel.ts` where the service is defined. Consumers unload before providers and reload on replacement. The newest provider wins; unloading it restores the previous one.
+- Publish services with `await ctx.provide(name, service)` and augment `Services` in `@/main/kernel.ts` where the service is defined. Consumers unload before their provider undoes any effect, and reload on replacement. The newest provider wins; unloading it restores the previous one.
 - Don't provide a service injected by the plugin or by a plugin whose loading led to it, including a parent. Use a separate service name to avoid cycles.
 
 ## Commands

@@ -107,6 +107,49 @@ describe("plugins", () => {
     expect(log).toEqual(["greeter down, clock still 1", "clock down 1"]);
   });
 
+  it("unloads dependents before undoing effects made after provide", async () => {
+    const { log, app } = recorder();
+    const root = await app();
+    let open = false;
+
+    const clock = await root.plugin(
+      definePlugin<Services>({
+        name: "clock",
+        async apply(ctx) {
+          await ctx.provide("clock", { now: () => (open ? 1 : 0) });
+
+          await ctx.effect(() => {
+            open = true;
+
+            return () => {
+              open = false;
+              log.push("clock closed");
+            };
+          });
+        },
+      }),
+    );
+
+    const reader = await root.plugin(
+      definePlugin<Services, "clock">({
+        name: "reader",
+        inject: ["clock"],
+        async apply(ctx) {
+          const time = ctx.use("clock");
+
+          await ctx.effect(() => () => {
+            log.push(`reader down at ${time.now()}`);
+          });
+        },
+      }),
+    );
+
+    await clock.dispose();
+
+    expect(reader.state).toBe("inactive");
+    expect(log).toEqual(["reader down at 1", "clock closed"]);
+  });
+
   it("reloads dependents when a provider is replaced", async () => {
     const { log, app } = recorder();
     const root = await app();
@@ -240,6 +283,71 @@ describe("plugins", () => {
       "greeter down, clock still 2",
       "greeter up at 1",
       "clock down 2",
+    ]);
+  });
+
+  it("moves dependents to the earlier provider before the leaving one undoes its effects", async () => {
+    const { log, app } = recorder();
+    const root = await app();
+
+    await root.plugin(clockPlugin(log, 1));
+
+    const second = await root.plugin(
+      definePlugin<Services>({
+        name: "clock",
+        async apply(ctx) {
+          await ctx.provide("clock", { now: () => 2 });
+
+          await ctx.effect(() => () => {
+            log.push("second closed");
+          });
+        },
+      }),
+    );
+
+    await root.plugin(greeterPlugin(log));
+    await second.dispose();
+
+    expect(log.slice(-3)).toEqual([
+      "greeter down, clock still 2",
+      "greeter up at 1",
+      "second closed",
+    ]);
+  });
+
+  it("unloads dependents of a provider that fails after providing, before reverting it", async () => {
+    const { log, errors, app } = recorder();
+    const root = await app();
+    const greeter = await root.plugin(greeterPlugin(log));
+
+    const failing = await root.plugin(
+      definePlugin<Services>({
+        name: "clock",
+        async apply(ctx) {
+          await ctx.effect(() => () => {
+            log.push("opened first, closed last");
+          });
+
+          await ctx.provide("clock", { now: () => 3 });
+
+          await ctx.effect(() => () => {
+            log.push("opened after provide, closed");
+          });
+
+          throw new Error("boom");
+        },
+      }),
+    );
+
+    expect(failing.state).toBe("failed");
+    expect(greeter.state).toBe("inactive");
+    expect(errors).toEqual(["clock: boom"]);
+
+    expect(log).toEqual([
+      "greeter up at 3",
+      "greeter down, clock still 3",
+      "opened after provide, closed",
+      "opened first, closed last",
     ]);
   });
 
