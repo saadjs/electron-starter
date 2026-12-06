@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "import", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2024": true
+  },
+  "ignorePatterns": ["out/**", "dist/**", "e2e/output/**"],
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/incompatible-library": "off",
+    "unicorn/require-post-message-target-origin": "off",
+    "eslint/no-await-in-loop": "off",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+  }
+}

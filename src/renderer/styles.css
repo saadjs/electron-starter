@@ -1,0 +1,155 @@
+@import "tailwindcss";
+@source "../features";
+
+@custom-variant mac (&:where([data-platform="darwin"], [data-platform="darwin"] *));
+
+@utility drag {
+  -webkit-app-region: drag;
+}
+
+@utility no-drag {
+  -webkit-app-region: no-drag;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: oklch(0.995 0 0);
+  --panel: oklch(0.975 0.003 260);
+  --fg: oklch(0.23 0.01 260);
+  --muted: oklch(0.53 0.012 260);
+  --line: oklch(0.915 0.005 260);
+  --hover: oklch(0.94 0.005 260);
+  --accent: oklch(0.55 0.17 255);
+  --accent-fg: oklch(0.99 0 0);
+  --danger: oklch(0.57 0.2 27);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: oklch(0.2 0.005 260);
+    --panel: oklch(0.225 0.006 260);
+    --fg: oklch(0.94 0.005 260);
+    --muted: oklch(0.68 0.012 260);
+    --line: oklch(0.31 0.006 260);
+    --hover: oklch(0.28 0.006 260);
+    --accent: oklch(0.7 0.14 255);
+    --accent-fg: oklch(0.16 0.01 260);
+    --danger: oklch(0.68 0.17 27);
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-bg font-sans text-sm text-fg antialiased;
+  cursor: default;
+}
+
+#root {
+  isolation: isolate;
+}
+
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  .shiki,
+  .shiki span {
+    color: var(--shiki-dark);
+    background-color: var(--shiki-dark-bg);
+  }
+}
+
+.markdown {
+  @apply leading-relaxed select-text;
+
+  & > * + * {
+    @apply mt-3;
+  }
+
+  h1 {
+    @apply text-xl font-semibold;
+  }
+
+  h2 {
+    @apply mt-6 text-base font-semibold;
+  }
+
+  h3 {
+    @apply mt-5 font-semibold;
+  }
+
+  a {
+    @apply text-accent underline underline-offset-2;
+  }
+
+  ul {
+    @apply list-disc pl-5;
+  }
+
+  ol {
+    @apply list-decimal pl-5;
+  }
+
+  ul:has(> li > input[type="checkbox"]) {
+    @apply list-none pl-0;
+  }
+
+  li > input[type="checkbox"] {
+    @apply mr-2 align-middle;
+  }
+
+  blockquote {
+    @apply border-l-2 border-line pl-3 text-muted;
+  }
+
+  table {
+    @apply border-collapse text-left;
+  }
+
+  th,
+  td {
+    @apply border border-line px-3 py-1.5;
+  }
+
+  th {
+    @apply bg-panel font-medium;
+  }
+
+  :not(pre) > code {
+    @apply rounded bg-panel px-1 py-0.5 font-mono text-[0.9em];
+  }
+
+  pre {
+    @apply overflow-x-auto rounded-lg border border-line p-3 font-mono text-[13px] leading-normal;
+  }
+
+  hr {
+    @apply border-line;
+  }
+
+  .footnotes {
+    @apply mt-8 border-t border-line pt-3 text-xs text-muted;
+  }
+}

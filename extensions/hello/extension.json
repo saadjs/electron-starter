@@ -1,0 +1,15 @@
+{
+  "id": "hello",
+  "name": "Hello",
+  "version": "1.0.0",
+  "main": "index.mjs",
+  "contributes": {
+    "views": [
+      { "id": "welcome", "title": "Hello", "command": "hello.welcome" }
+    ],
+    "commands": [
+      { "id": "hello.greet", "title": "Say hello" },
+      { "id": "hello.crash", "title": "Crash" }
+    ]
+  }
+}
