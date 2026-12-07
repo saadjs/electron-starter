@@ -68,7 +68,6 @@ export function Shell() {
   return (
     <CommandCenter nav={[...nav.top, ...nav.bottom]}>
       <div className="flex h-full">
-        <WindowControls />
         {sidebarOpen && (
           <aside className="flex w-56 shrink-0 flex-col border-r border-line bg-panel select-none">
             <div className="h-12 shrink-0 drag" />
@@ -97,6 +96,7 @@ export function Shell() {
             <Outlet />
           </div>
         </main>
+        <WindowControls />
       </div>
     </CommandCenter>
   );
