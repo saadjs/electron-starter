@@ -49,3 +49,7 @@ Extensions load at startup from the app's or user-data directory's `extensions/`
 - Leave blank lines before returns and control flow, around multiline statements, and between top-level declarations.
 - Test real code without module mocks; use `":memory:"` for SQLite tests.
 - Use Base UI wrappers from `src/renderer/ui` and theme tokens from `src/renderer/styles.css` instead of raw colors.
+
+## Check the result
+
+Compare the two `pnpm check` runs. Report any failure that was already present separately from regressions, and identify any screenshots you could not review.
