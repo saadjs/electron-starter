@@ -8,6 +8,7 @@ import { notesRoutes } from "@/features/notes/route.tsx";
 import { primesRoute } from "@/features/primes/route.tsx";
 import { settingsRoute } from "@/features/settings/route.tsx";
 
+import type { Shortcut } from "./chords.ts";
 import { queryClient } from "./query-client.ts";
 import { rootRoute } from "./root-route.tsx";
 
@@ -35,6 +36,6 @@ declare module "@tanstack/react-router" {
 
   interface StaticDataRouteOption {
     title?: string;
-    nav?: { icon: Icon; placement?: "bottom"; keys?: string };
+    nav?: { icon: Icon; placement?: "bottom"; keys?: Shortcut };
   }
 }

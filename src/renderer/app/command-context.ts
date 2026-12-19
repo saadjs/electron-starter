@@ -1,12 +1,7 @@
 import { createContext, useContext } from "react";
 
-import { platform } from "@/renderer/lib/api.ts";
-
-import { formatChord } from "./chords.ts";
 import type { Command } from "./commands.ts";
 import type { Keymap } from "./keymap.ts";
-
-export const MAC = platform === "darwin";
 
 type CommandCenter = {
   readonly commands: readonly Command[];
@@ -28,7 +23,5 @@ export function useCommandCenter(): CommandCenter {
 }
 
 export function useShortcutLabel(id: string): string | undefined {
-  const keys = useCommandCenter().keymap.byCommand.get(id);
-
-  return keys && formatChord(keys, MAC);
+  return useCommandCenter().keymap.label(id);
 }

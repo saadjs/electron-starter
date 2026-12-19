@@ -16,7 +16,7 @@ export const settingsRoute = createRoute({
   path: "/settings",
   staticData: {
     title: "Settings",
-    nav: { icon: Gear, placement: "bottom", keys: "Mod+," },
+    nav: { icon: Gear, placement: "bottom", keys: "Mod+[Comma]" },
   },
   loader: ({ context }) =>
     Promise.all([

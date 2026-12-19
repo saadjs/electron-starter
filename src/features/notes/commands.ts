@@ -10,7 +10,7 @@ export function useNoteCommands(): Command[] {
       id: "notes.new",
       title: "New note",
       group: "Notes",
-      keys: "Mod+N",
+      keys: "Mod+[KeyN]",
       kind: "action",
       run: () => void router.navigate({ to: "/notes", search: { new: true } }),
     },

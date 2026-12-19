@@ -1,13 +1,13 @@
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 
 import { bindingsQuery } from "@/features/shortcuts/queries.ts";
 import { ShortcutsDialog } from "@/features/shortcuts/shortcuts-dialog.tsx";
 import { errorMessage } from "@/renderer/lib/api.ts";
 
-import { chordFromEvent } from "./chords.ts";
-import { CommandContext, MAC } from "./command-context.ts";
+import { CommandContext } from "./command-context.ts";
 import { CommandPalette } from "./command-palette.tsx";
 import type { Command } from "./commands.ts";
 import { useContributedCommands } from "./contributions.ts";
@@ -27,7 +27,7 @@ function useAppCommands(nav: readonly NavItem[]): Command[] {
       id: "palette.toggle",
       title: "Show command palette",
       group: "General",
-      keys: "Mod+K",
+      keys: "Mod+[KeyK]",
       hidden: true,
       kind: "action",
       run: togglePalette,
@@ -36,7 +36,7 @@ function useAppCommands(nav: readonly NavItem[]): Command[] {
       id: "shortcuts.show",
       title: "Keyboard shortcuts",
       group: "General",
-      keys: "Mod+/",
+      keys: "Mod+[Slash]",
       kind: "action",
       run: () => setShortcutsOpen(true),
     },
@@ -57,7 +57,7 @@ function useAppCommands(nav: readonly NavItem[]): Command[] {
       id: "window.sidebar",
       title: "Toggle sidebar",
       group: "Window",
-      keys: "Mod+\\",
+      keys: "Mod+[Backslash]",
       kind: "action",
       run: toggleSidebar,
     },
@@ -65,7 +65,7 @@ function useAppCommands(nav: readonly NavItem[]): Command[] {
       id: "window.back",
       title: "Go back",
       group: "Window",
-      keys: "Mod+[",
+      keys: "Mod+[BracketLeft]",
       kind: "action",
       run: () => router.history.back(),
     },
@@ -73,7 +73,7 @@ function useAppCommands(nav: readonly NavItem[]): Command[] {
       id: "window.forward",
       title: "Go forward",
       group: "Window",
-      keys: "Mod+]",
+      keys: "Mod+[BracketRight]",
       kind: "action",
       run: () => router.history.forward(),
     },
@@ -124,24 +124,18 @@ export function CommandCenter({
 
   const center = { commands, keymap, execute };
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.defaultPrevented) return;
-
-      const chord = chordFromEvent(event, MAC);
-      const command = chord && keymap.byChord.get(chord);
-
-      if (!command) return;
-
-      event.preventDefault();
-
-      if (!event.repeat) execute(command);
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [keymap]);
+  useHotkeys(
+    Array.from(keymap.byChord, ([hotkey, command]) => ({
+      hotkey,
+      callback: () => execute(command),
+    })),
+    {
+      ignoreInputs: false,
+      ignoreDefaultPrevented: true,
+      requireReset: true,
+      stopPropagation: false,
+    },
+  );
 
   return (
     <CommandContext value={center}>

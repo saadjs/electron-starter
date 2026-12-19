@@ -17,6 +17,8 @@ pnpm dev
 
 Open the command palette with ⌘K (Ctrl+K) and edit shortcuts with ⌘/ (Ctrl+/).
 
+Set a command’s `keys` or a route’s `staticData.nav.keys` with [TanStack Hotkeys](https://tanstack.com/hotkeys/latest/docs/overview) syntax. For example, `Mod+[KeyN]` uses the physical N key with Command on macOS or Control elsewhere. Keep command IDs stable so saved shortcuts follow the command.
+
 ## What's included
 
 | Stack                               | Out of the box                                                                        |
@@ -27,6 +29,7 @@ Open the command palette with ⌘K (Ctrl+K) and edit shortcuts with ⌘/ (Ctrl+/
 | clsx + tailwind-merge               | A `cn()` helper that resolves conflicting Tailwind classes                            |
 | Phosphor Icons                      | App icons                                                                             |
 | TanStack Router                     | Typed routes, loaders, and lazy screens                                               |
+| TanStack Hotkeys                    | Command shortcuts, recording, and platform-specific labels                            |
 | TanStack Query                      | Cached IPC queries and mutations                                                      |
 | TanStack Virtual                    | Virtualized long lists                                                                |
 | Zustand                             | UI state, including a persistent sidebar preference                                   |

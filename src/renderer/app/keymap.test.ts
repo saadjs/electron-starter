@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { formatChord, type Shortcut } from "./chords.ts";
 import type { Command } from "./commands.ts";
 import { buildKeymap } from "./keymap.ts";
 
-const command = (id: string, keys?: string): Command => ({
+const command = (id: string, keys?: Shortcut): Command => ({
   id,
   title: id,
   group: "Test",
@@ -14,46 +15,47 @@ const command = (id: string, keys?: string): Command => ({
 
 describe("buildKeymap", () => {
   it("uses the default keys of each command", () => {
-    const keymap = buildKeymap([command("a", "Mod+A"), command("b")], []);
+    const keymap = buildKeymap([command("a", "Mod+[KeyA]"), command("b")], []);
 
-    expect(keymap.byCommand.get("a")).toBe("Mod+A");
-    expect(keymap.byChord.get("Mod+A")?.id).toBe("a");
-    expect(keymap.byCommand.has("b")).toBe(false);
+    expect(keymap.label("a")).toBe(formatChord("Mod+[KeyA]"));
+    expect(keymap.isCustom("a")).toBe(false);
+    expect(keymap.byChord.get("Mod+[KeyA]")?.id).toBe("a");
+    expect(keymap.label("b")).toBeUndefined();
   });
 
   it("lets the user rebind, add and remove keys", () => {
     const keymap = buildKeymap(
-      [command("a", "Mod+A"), command("b"), command("c", "Mod+C")],
+      [command("a", "Mod+[KeyA]"), command("b"), command("c", "Mod+[KeyC]")],
       [
-        { command: "a", keys: "Mod+Shift+A" },
-        { command: "b", keys: "Mod+B" },
+        { command: "a", keys: "Mod+Shift+[KeyA]" },
+        { command: "b", keys: "Mod+[KeyB]" },
         { command: "c", keys: null },
       ],
     );
 
-    expect(keymap.byCommand.get("a")).toBe("Mod+Shift+A");
-    expect(keymap.byChord.has("Mod+A")).toBe(false);
-    expect(keymap.byChord.get("Mod+B")?.id).toBe("b");
-    expect(keymap.byCommand.has("c")).toBe(false);
-    expect([...keymap.custom]).toEqual(["a", "b", "c"]);
+    expect(keymap.label("a")).toBe(formatChord("Mod+Shift+[KeyA]"));
+    expect(keymap.byChord.has("Mod+[KeyA]")).toBe(false);
+    expect(keymap.byChord.get("Mod+[KeyB]")?.id).toBe("b");
+    expect(keymap.label("c")).toBeUndefined();
+    expect(keymap.isCustom("c")).toBe(true);
   });
 
-  it("gives a shared chord to the first command and leaves the other unbound", () => {
+  it("resolves equivalent modifier orders to the first command", () => {
     const keymap = buildKeymap(
-      [command("a", "Mod+K"), command("b", "Mod+K")],
-      [],
+      [command("a", "Mod+Shift+[KeyK]"), command("b")],
+      [{ command: "b", keys: "Shift+Mod+[KeyK]" }],
     );
 
-    expect(keymap.byChord.get("Mod+K")?.id).toBe("a");
-    expect(keymap.byCommand.has("b")).toBe(false);
+    expect(keymap.byChord.get("Mod+Shift+[KeyK]")?.id).toBe("a");
+    expect(keymap.label("b")).toBeUndefined();
   });
 
   it("ignores overrides for commands that are gone", () => {
     const keymap = buildKeymap(
       [command("a")],
-      [{ command: "gone", keys: "Mod+G" }],
+      [{ command: "gone", keys: "Mod+[KeyG]" }],
     );
 
-    expect(keymap.byChord.has("Mod+G")).toBe(false);
+    expect(keymap.byChord.has("Mod+[KeyG]")).toBe(false);
   });
 });

@@ -1,8 +1,9 @@
+import type { Shortcut } from "./chords.ts";
 type CommandBase = {
   readonly id: string;
   readonly title: string;
   readonly group: string;
-  readonly keys?: string;
+  readonly keys?: Shortcut;
   readonly hidden?: boolean;
 };
 

@@ -1,38 +1,45 @@
+import { normalizeHotkey, type HotkeyChord } from "@tanstack/hotkeys";
+
+import type { Binding } from "@/features/shortcuts/contract.ts";
+
+import { formatChord } from "./chords.ts";
 import type { Command } from "./commands.ts";
 
-export type Override = {
-  readonly command: string;
-  readonly keys: string | null;
-};
-
 export type Keymap = {
-  readonly byCommand: ReadonlyMap<string, string>;
-  readonly byChord: ReadonlyMap<string, Command>;
-  readonly custom: ReadonlySet<string>;
+  label(id: string): string | undefined;
+  readonly byChord: ReadonlyMap<HotkeyChord, Command>;
+  isCustom(id: string): boolean;
 };
 
 export function buildKeymap(
   commands: readonly Command[],
-  overrides: readonly Override[],
+  overrides: readonly Binding[],
 ): Keymap {
-  const chosen = new Map<string, string | null>();
-
-  for (const override of overrides) chosen.set(override.command, override.keys);
-
-  const byCommand = new Map<string, string>();
-  const byChord = new Map<string, Command>();
-  const custom = new Set<string>();
+  const custom = new Map(overrides.map(({ command, keys }) => [command, keys]));
+  const byCommand = new Map<string, HotkeyChord>();
+  const byChord = new Map<HotkeyChord, Command>();
 
   for (const command of commands) {
-    const keys = chosen.has(command.id) ? chosen.get(command.id) : command.keys;
+    const override = custom.get(command.id);
+    const binding = override === undefined ? command.keys : override;
 
-    if (chosen.has(command.id)) custom.add(command.id);
+    if (!binding) continue;
 
-    if (!keys || byChord.has(keys)) continue;
+    const keys = normalizeHotkey(binding);
+
+    if (byChord.has(keys)) continue;
 
     byCommand.set(command.id, keys);
     byChord.set(keys, command);
   }
 
-  return { byCommand, byChord, custom };
+  return {
+    byChord,
+    isCustom: (id) => custom.has(id),
+    label(id) {
+      const keys = byCommand.get(id);
+
+      return keys && formatChord(keys);
+    },
+  };
 }

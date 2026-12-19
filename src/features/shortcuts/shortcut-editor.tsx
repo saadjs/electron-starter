@@ -1,12 +1,9 @@
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
-import { useState, type KeyboardEvent } from "react";
+import { useHotkeyRecorder } from "@tanstack/react-hotkeys";
+import { useState } from "react";
 
-import {
-  chordFromEvent,
-  chordProblem,
-  formatChord,
-} from "@/renderer/app/chords.ts";
-import { MAC, useCommandCenter } from "@/renderer/app/command-context.ts";
+import { chordProblem, formatChord } from "@/renderer/app/chords.ts";
+import { useCommandCenter } from "@/renderer/app/command-context.ts";
 import { type Command, groupCommands } from "@/renderer/app/commands.ts";
 import { Button } from "@/renderer/ui/button.tsx";
 import { Input } from "@/renderer/ui/field.tsx";
@@ -14,19 +11,13 @@ import { Tooltip } from "@/renderer/ui/tooltip.tsx";
 
 import { useResetBinding, useSetBinding } from "./queries.ts";
 
-const PROBLEMS = {
-  "needs-modifier": `Shortcuts need ${MAC ? "⌘, ⌃ or ⌥" : "Ctrl or Alt"}, or a function key.`,
-  reserved: "That shortcut is taken by the system menu.",
-};
-
 export function ShortcutEditor() {
   const { commands } = useCommandCenter();
   const [filter, setFilter] = useState("");
   const query = filter.trim().toLowerCase();
-  const matching: Command[] = [];
-
-  for (const command of commands)
-    if (command.title.toLowerCase().includes(query)) matching.push(command);
+  const matching = commands.filter((command) =>
+    command.title.toLowerCase().includes(query),
+  );
 
   return (
     <div className="flex min-h-0 flex-col gap-3">
@@ -54,78 +45,41 @@ export function ShortcutEditor() {
   );
 }
 
-function KeysLabel({
-  recording,
-  keys,
-}: {
-  recording: boolean;
-  keys: string | undefined;
-}) {
-  if (recording) return <span className="text-muted">Press keys…</span>;
-
-  if (!keys) return <span className="text-muted">Not set</span>;
-
-  return <kbd className="font-sans">{formatChord(keys, MAC)}</kbd>;
-}
-
 function ShortcutRow({ command }: { command: Command }) {
   const { keymap } = useCommandCenter();
-  const [recording, setRecording] = useState(false);
   const [error, setError] = useState<string>();
   const setBinding = useSetBinding();
   const resetBinding = useResetBinding();
-  const keys = keymap.byCommand.get(command.id);
+  const label = keymap.label(command.id);
 
   const save = (next: string | null): void => {
     setBinding.mutate({ command: command.id, keys: next });
-    setRecording(false);
-    setError(undefined);
   };
 
-  const record = (event: KeyboardEvent<HTMLButtonElement>): void => {
-    if (!recording) return;
+  const {
+    isRecording: recording,
+    startRecording,
+    cancelRecording,
+  } = useHotkeyRecorder({
+    recordBy: "code",
+    recordTab: true,
+    onClear: () => save(null),
+    onRecord: save,
+    onReject: ({ message }) =>
+      setError(message ?? "That shortcut is unavailable."),
+    validate(chord) {
+      const problem = chordProblem(chord);
 
-    event.preventDefault();
-    event.stopPropagation();
+      if (problem) return problem;
 
-    const plain =
-      !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
+      const owner = keymap.byChord.get(chord);
 
-    if (plain && event.code === "Escape") {
-      setRecording(false);
-      setError(undefined);
+      if (owner && owner.id !== command.id)
+        return `${formatChord(chord)} is used by “${owner.title}”.`;
 
-      return;
-    }
-
-    if (plain && (event.code === "Backspace" || event.code === "Delete")) {
-      save(null);
-
-      return;
-    }
-
-    const chord = chordFromEvent(event, MAC);
-
-    if (!chord) return;
-
-    const problem = chordProblem(chord);
-
-    if (problem) {
-      setError(PROBLEMS[problem]);
-
-      return;
-    }
-
-    const owner = keymap.byChord.get(chord);
-
-    if (owner && owner.id !== command.id) {
-      setError(`${formatChord(chord, MAC)} is used by “${owner.title}”.`);
-
-      return;
-    }
-
-    save(chord);
-  };
+      return true;
+    },
+  });
 
   return (
     <div
@@ -135,7 +89,7 @@ function ShortcutRow({ command }: { command: Command }) {
       <div className="flex items-center justify-between gap-3">
         <span className="truncate">{command.title}</span>
         <div className="flex shrink-0 items-center gap-1">
-          {keymap.custom.has(command.id) && (
+          {keymap.isCustom(command.id) && (
             <Tooltip label="Reset to default">
               <Button
                 variant="ghost"
@@ -154,13 +108,19 @@ function ShortcutRow({ command }: { command: Command }) {
             aria-pressed={recording}
             className="min-w-24 font-normal aria-pressed:border-accent aria-pressed:ring-2 aria-pressed:ring-accent/25"
             onClick={() => {
-              setRecording(!recording);
+              if (recording) cancelRecording();
+              else startRecording();
               setError(undefined);
             }}
-            onBlur={() => setRecording(false)}
-            onKeyDown={record}
+            onBlur={cancelRecording}
           >
-            <KeysLabel recording={recording} keys={keys} />
+            {recording || !label ? (
+              <span className="text-muted">
+                {recording ? "Press keys…" : "Not set"}
+              </span>
+            ) : (
+              <kbd className="font-sans">{label}</kbd>
+            )}
           </Button>
         </div>
       </div>
@@ -169,7 +129,7 @@ function ShortcutRow({ command }: { command: Command }) {
           Press a new shortcut. Esc cancels, Backspace removes it.
         </p>
       )}
-      {error && (
+      {recording && error && (
         <p className="text-xs text-danger" role="alert">
           {error}
         </p>

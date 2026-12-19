@@ -456,6 +456,30 @@ await step("feature shortcuts open their screens", async () => {
   await page.getByRole("heading", { level: 1, name: "Settings" }).waitFor();
 });
 
+await step(
+  "recording protects typing, cancels and clears bindings",
+  async () => {
+    const row = page.getByTestId("shortcut-window.sidebar");
+    const change = row.getByRole("button", {
+      name: "Change shortcut for Toggle sidebar",
+    });
+
+    await page.keyboard.press(`${mod}+Comma`);
+    await change.click();
+    await page.keyboard.press("KeyB");
+    await row.getByRole("alert").getByText("Shortcuts need").waitFor();
+    await page.keyboard.press("Escape");
+    await row.locator("kbd").waitFor();
+    await change.click();
+    await page.keyboard.press("Backspace");
+    await change.getByText("Not set").waitFor();
+    await page.keyboard.press(`${mod}+Backslash`);
+    expect(await page.locator("aside").isVisible(), "cleared shortcut fired");
+    await row.getByRole("button", { name: "Reset Toggle sidebar" }).click();
+    await row.locator("kbd").waitFor();
+  },
+);
+
 await step("shortcuts can be changed, are kept and reset", async () => {
   const sidebar = page.locator("aside");
   const row = page.getByTestId("shortcut-window.sidebar");
@@ -485,7 +509,13 @@ await step("shortcuts can be changed, are kept and reset", async () => {
     await sidebar.isVisible(),
     "the old shortcut still toggles the sidebar",
   );
-  await page.keyboard.press(`${mod}+Shift+KeyB`);
+  await page.keyboard.down(mod);
+  await page.keyboard.down("Shift");
+  await page.keyboard.down("KeyB");
+  await page.keyboard.down("KeyB");
+  await page.keyboard.up("KeyB");
+  await page.keyboard.up("Shift");
+  await page.keyboard.up(mod);
   await sidebar.waitFor({ state: "hidden" });
   await page.keyboard.press(`${mod}+Shift+KeyB`);
   await sidebar.waitFor();

@@ -29,7 +29,7 @@ Use `definePlugin({ name, inject, apply })` from `src/main/kernel.ts`. Declare d
 
 - Expose user actions as commands in the feature's `commands.ts` and register them in `useContributedCommands` (`src/renderer/app/contributions.ts`). Sidebar routes get a navigation command automatically; set its default with `staticData.nav.keys`.
 - Keep IDs stable: saved shortcuts use them. Use `kind: "action"` for actions and `kind: "result"` for Markdown output. `hidden: true` hides a command from the palette, not from key bindings.
-- Use position-based shortcuts like `Mod+N` (`Mod` is ⌘ on macOS, Ctrl elsewhere). Require `Mod`, `Ctrl`, `Alt`, or a function key; avoid system-menu chords. See `src/renderer/app/chords.ts` for syntax.
+- Use TanStack Hotkeys physical shortcuts like `Mod+[KeyN]` (`Mod` is ⌘ on macOS, Ctrl elsewhere). Require `Mod`, `Control`, `Alt`, or a function key; avoid system-menu chords. See `src/renderer/app/chords.ts` for reserved keys.
 - Put command-controlled UI state in the URL or a store. Use `useShortcutLabel(id)` to display the user's current binding.
 
 ## Extensions

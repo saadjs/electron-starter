@@ -1,11 +1,15 @@
+import { validateHotkey } from "@tanstack/hotkeys";
 import { z } from "zod";
 
 import { method } from "@/shared/rpc.ts";
 
+import { upgradeShortcut } from "./legacy.ts";
+
 const Chord = z
   .string()
-  .max(40)
-  .regex(/^(?:(?:Mod|Ctrl|Alt|Shift)\+)*[^+\s]{1,9}$/);
+  .max(64)
+  .transform(upgradeShortcut)
+  .refine((keys) => validateHotkey(keys).valid);
 
 const CommandId = z.string().min(1).max(200);
 

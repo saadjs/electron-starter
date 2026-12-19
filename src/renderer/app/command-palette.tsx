@@ -8,8 +8,7 @@ import {
 } from "@/renderer/ui/command-menu.tsx";
 import { MarkdownView } from "@/renderer/ui/markdown/markdown.tsx";
 
-import { formatChord } from "./chords.ts";
-import { MAC, useCommandCenter } from "./command-context.ts";
+import { useCommandCenter } from "./command-context.ts";
 import { type Command, groupCommands } from "./commands.ts";
 import { type Output, usePalette } from "./palette-store.ts";
 
@@ -38,21 +37,17 @@ export function CommandPalette() {
           <CommandList>
             {groupCommands(visible).map((group) => (
               <CommandGroup key={group.heading} heading={group.heading}>
-                {group.commands.map((command) => {
-                  const keys = keymap.byCommand.get(command.id);
-
-                  return (
-                    <CommandItem
-                      key={command.id}
-                      value={command.id}
-                      keywords={[command.title, command.group]}
-                      shortcut={keys && formatChord(keys, MAC)}
-                      onSelect={() => choose(command)}
-                    >
-                      {command.title}
-                    </CommandItem>
-                  );
-                })}
+                {group.commands.map((command) => (
+                  <CommandItem
+                    key={command.id}
+                    value={command.id}
+                    keywords={[command.title, command.group]}
+                    shortcut={keymap.label(command.id)}
+                    onSelect={() => choose(command)}
+                  >
+                    {command.title}
+                  </CommandItem>
+                ))}
               </CommandGroup>
             ))}
           </CommandList>
